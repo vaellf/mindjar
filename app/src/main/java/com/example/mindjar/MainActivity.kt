@@ -1,28 +1,33 @@
 package com.example.mindjar
 
-import android.os.Bundle
 import android.content.Intent
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.ViewModelProvider
 import com.example.mindjar.core.navigation.AppNavGraph
+import com.example.mindjar.features.home.presentation.HomeViewModel
 import com.example.mindjar.ui.theme.MindJarTheme
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val homeViewModel = ViewModelProvider(this)[HomeViewModel::class.java]
+        homeViewModel.initialize(applicationContext)
         setContent {
-            MindJarTheme(darkTheme = false, dynamicColor = false) {
+            MindJarTheme {
                 AppNavGraph(
-                    onShare = {
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    viewModel = homeViewModel,
+                    onShareSummary = { text ->
+                        val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "Tổng kết cảm xúc MindJar ngày 06/10")
+                            putExtra(Intent.EXTRA_TEXT, text)
                         }
-                        startActivity(Intent.createChooser(shareIntent, "Chia sẻ tổng kết"))
-                    },
-                    onClose = { finish() }
+                        startActivity(Intent.createChooser(intent, "Chia sẻ tổng kết"))
+                    }
                 )
             }
         }

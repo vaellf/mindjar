@@ -1,4 +1,4 @@
-package com.example.mindjar.feature.doctor
+package com.example.mindjar.features.doctor.presentation
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -32,9 +32,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +47,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,14 +60,34 @@ private val DetailMuted = Color(0xFF7E8985)
 private val DetailGreen = Color(0xFF80A18C)
 private val DetailLine = Color(0xFFE7EBE9)
 
+private val sampleSlots = mapOf(
+    "Hôm nay" to listOf("Hôm nay · 16:00"),
+    "Ngày mai" to listOf("Ngày mai · 09:30", "Ngày mai · 14:00"),
+    "Cuối tuần" to listOf("Cuối tuần · 10:00", "Cuối tuần · 15:00")
+)
+
 @Composable
-fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
-    var selectedTab by remember { mutableStateOf("Bằng cấp") }
-    var consultationType by remember { mutableStateOf("Chat 1:1") }
-    var sendEmotionReport by remember { mutableStateOf(false) }
-    var showBookingDialog by remember { mutableStateOf(false) }
-    var selectedSlot by remember { mutableStateOf("Hôm nay · 16:00") }
-    var bookingConfirmed by remember { mutableStateOf(false) }
+fun DoctorDetailScreen(
+    doctor: DoctorProfile,
+    openBookingOnEntry: Boolean,
+    onBookingOpened: () -> Unit,
+    onBack: () -> Unit
+) {
+    val slots = remember(doctor) {
+        sampleSlots.filterKeys { it in doctor.availableTimes }.values.flatten()
+    }
+    var selectedTab by rememberSaveable { mutableStateOf("Bằng cấp") }
+    var consultationType by rememberSaveable { mutableStateOf("Chat 1:1") }
+    var sendEmotionReport by rememberSaveable { mutableStateOf(false) }
+    var showBookingDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedSlot by rememberSaveable { mutableStateOf(slots.firstOrNull()) }
+    var confirmedSlot by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(openBookingOnEntry) {
+        if (openBookingOnEntry) {
+            showBookingDialog = true
+            onBookingOpened()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -78,7 +102,10 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(28.dp).clickable(onClick = onBack),
+                modifier = Modifier
+                    .size(28.dp)
+                    .semantics { contentDescription = "Quay lại" }
+                    .clickable(onClick = onBack),
                 shape = CircleShape,
                 color = Color.White
             ) {
@@ -91,7 +118,7 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
         }
 
         DetailPrimaryButton(
-            text = if (bookingConfirmed) "Đã đặt lịch tư vấn" else "Chọn khung giờ & Đặt lịch",
+            text = confirmedSlot?.let { "Đã chọn lịch mẫu · $it" } ?: "Chọn khung giờ & Đặt lịch",
             onClick = { showBookingDialog = true }
         )
         Spacer(Modifier.height(8.dp))
@@ -173,7 +200,12 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
             title = { Text("Chọn khung giờ", color = DetailInk, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Hôm nay · 16:00", "Ngày mai · 09:30", "Ngày mai · 14:00").forEach { slot ->
+                    Text(
+                        if (slots.isEmpty()) "Chưa có khung giờ mẫu." else "Lịch hẹn mẫu để kiểm thử.",
+                        color = DetailMuted,
+                        fontSize = 12.sp
+                    )
+                    slots.forEach { slot ->
                         Surface(
                             modifier = Modifier.fillMaxWidth().clickable { selectedSlot = slot },
                             shape = RoundedCornerShape(10.dp),
@@ -186,10 +218,13 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    bookingConfirmed = true
-                    showBookingDialog = false
-                }) { Text("Xác nhận", color = DetailGreen) }
+                TextButton(
+                    enabled = selectedSlot in slots,
+                    onClick = {
+                        confirmedSlot = selectedSlot
+                        showBookingDialog = false
+                    }
+                ) { Text("Xác nhận") }
             },
             dismissButton = {
                 TextButton(onClick = { showBookingDialog = false }) { Text("Để sau", color = DetailMuted) }
