@@ -4,13 +4,10 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -20,23 +17,46 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.mindjar.features.home.domain.model.EmotionRecord
 import com.example.mindjar.features.home.domain.model.EmotionType
+import com.example.mindjar.features.home.domain.model.currentJarCycle
 import com.example.mindjar.features.home.presentation.components.CauseSelector
 import com.example.mindjar.features.home.presentation.components.EmotionJar
 import com.example.mindjar.features.home.presentation.components.EmotionPicker
 import com.example.mindjar.ui.theme.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import kotlinx.coroutines.delay
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, todayCount: Int, onSummaryClick: () -> Unit) {
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    todayCount: Int,
+    displayName: String?,
+    onSummaryClick: () -> Unit
+) {
     val context = LocalContext.current
+    val records = viewModel.records
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var jarCycle by remember(records) {
+        mutableStateOf(currentJarCycle(records, System.currentTimeMillis()))
+    }
+    LaunchedEffect(lifecycle, records) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                jarCycle = currentJarCycle(records, now)
+                val resetsAt = jarCycle.resetsAt ?: break
+                delay((resetsAt - now).coerceAtMost(60_000L))
+            }
+        }
+    }
 
     JarHomeContent(
-        records = viewModel.records,
+        records = jarCycle.records,
         todayCount = todayCount,
+        displayName = displayName,
         selectedCause = viewModel.selectedCause,
         onCauseChanged = viewModel::selectCause,
         onEmotionSelected = viewModel::selectEmotion,
@@ -88,33 +108,10 @@ fun HomeScreen(viewModel: HomeViewModel, todayCount: Int, onSummaryClick: () -> 
 }
 
 @Composable
-internal fun JournalScreen(viewModel: HomeViewModel) {
-    var confirmClear by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    JournalPreview(records = viewModel.records, onClearClick = { confirmClear = true })
-    if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text("Xóa toàn bộ nhật ký?") },
-            text = { Text("Các bản ghi đã lưu trên thiết bị này sẽ bị xóa và không thể khôi phục.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    val success = viewModel.clearRecords()
-                    if (success) confirmClear = false
-                    Toast.makeText(context, if (success) "Đã xóa nhật ký" else "Không thể xóa dữ liệu", Toast.LENGTH_SHORT).show()
-                }) { Text("Xóa", color = JarCoral) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text("Hủy") }
-            }
-        )
-    }
-}
-
-@Composable
 private fun JarHomeContent(
     records: List<EmotionRecord>,
     todayCount: Int,
+    displayName: String?,
     selectedCause: String,
     onCauseChanged: (String) -> Unit,
     onEmotionSelected: (EmotionType) -> Unit,
@@ -135,11 +132,11 @@ private fun JarHomeContent(
                 modifier = Modifier.size(43.dp).background(JarSageLight, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text("N", fontSize = 22.sp, color = JarSageDark, fontWeight = FontWeight.Medium)
+                Text(displayName?.take(1)?.uppercase() ?: "?", fontSize = 22.sp, color = JarSageDark, fontWeight = FontWeight.Medium)
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Chào bạn 👋", color = JarMuted, fontSize = 12.sp)
+                Text("Chào ${displayName ?: "bạn"} 👋", color = JarMuted, fontSize = 12.sp, maxLines = 1)
                 Text(
                     "Hôm nay bạn thấy thế nào?",
                     color = JarInk,
@@ -210,81 +207,3 @@ private fun JarHomeContent(
         }
     }
 }
-
-@Composable
-private fun JournalPreview(records: List<EmotionRecord>, onClearClick: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)
-    ) {
-        Spacer(Modifier.height(24.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Nhật ký hũ", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = JarInk)
-                Spacer(Modifier.height(4.dp))
-                Text("${records.size} cảm xúc đã lưu trên thiết bị", color = JarMuted, fontSize = 12.sp)
-            }
-            if (records.isNotEmpty()) {
-                TextButton(onClick = onClearClick) { Text("Xóa tất cả", color = JarCoral) }
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        if (records.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    "Chưa có ghi nhận nào.\nHãy thêm viên bi ở Trang chủ nhé!",
-                    textAlign = TextAlign.Center,
-                    color = JarMuted
-                )
-            }
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                items(records.asReversed(), key = { it.id }) { record ->
-                    Surface(
-                        color = Color.White,
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(15.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Box(Modifier.size(34.dp).background(record.emotion.tint(), CircleShape))
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(record.emotion.label, color = JarInk, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(4.dp))
-                                Text("${record.cause} · ${formatTime(record.createdAt)}", color = JarMuted, fontSize = 12.sp)
-                                if (record.note.isNotBlank()) {
-                                    Spacer(Modifier.height(7.dp))
-                                    Text(record.note, fontSize = 13.sp, color = JarInk)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ProfilePlaceholder() {
-    Box(Modifier.fillMaxSize().padding(26.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Cá nhân", color = JarInk, fontWeight = FontWeight.Bold, fontSize = 23.sp)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Thông tin tài khoản và cài đặt sẽ được triển khai ở Page 4.",
-                color = JarMuted,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-private fun formatTime(timestamp: Long): String =
-    SimpleDateFormat("dd/MM/yyyy · HH:mm", Locale.forLanguageTag("vi-VN")).format(Date(timestamp))

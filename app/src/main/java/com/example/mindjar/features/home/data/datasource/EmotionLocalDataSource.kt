@@ -1,6 +1,7 @@
 package com.example.mindjar.features.home.data.datasource
 
 import android.content.Context
+import com.example.mindjar.core.data.accountStorageName
 import com.example.mindjar.features.home.domain.model.EmotionRecord
 import com.example.mindjar.features.home.domain.model.EmotionType
 import org.json.JSONArray
@@ -9,9 +10,9 @@ import org.json.JSONObject
 /** Page 1 uses an on-device store without requiring Firebase or network access.
  * A Room DAO can replace this class when the other screens are developed.
  */
-class EmotionLocalDataSource(context: Context) {
+class EmotionLocalDataSource(context: Context, accountId: String? = null) {
     private val preferences = context.applicationContext.getSharedPreferences(
-        "mindjar_emotion_records_v1", Context.MODE_PRIVATE
+        accountStorageName("mindjar_emotion_records_v1", accountId), Context.MODE_PRIVATE
     )
 
     fun load(): List<EmotionRecord> = runCatching {

@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.mindjar.features.home.domain.model.EmotionRecord
@@ -179,8 +180,12 @@ fun EmotionJar(
     Spacer(
         modifier
             .onSizeChanged { canvasSize = it }
-            .semantics { contentDescription = "Hũ cảm xúc" }
+            .semantics {
+                contentDescription = "Hũ cảm xúc"
+                stateDescription = if (recentRecords.isEmpty()) "Hũ trống" else "${recentRecords.size} viên bi"
+            }
             .clickable(
+                enabled = recentRecords.isNotEmpty(),
                 interactionSource = null,
                 indication = null,
                 onClickLabel = "Lắc hũ cảm xúc",

@@ -19,9 +19,9 @@ class HomeViewModel : ViewModel() {
     var selectedEmotion by mutableStateOf<EmotionType?>(null)
         private set
 
-    fun initialize(context: Context) {
+    fun initialize(context: Context, accountId: String? = null) {
         if (source != null) return
-        source = EmotionLocalDataSource(context)
+        source = EmotionLocalDataSource(context, accountId)
         records = source?.load().orEmpty()
     }
 

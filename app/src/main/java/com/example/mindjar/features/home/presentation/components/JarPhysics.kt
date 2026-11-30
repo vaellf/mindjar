@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 internal class JarPhysics(private val height: Float, private val radius: Float) {
     private class Bead(
         val emotion: EmotionType,
-        val recordId: Long?,
+        val recordId: Long,
         var x: Float,
         var y: Float,
         var velocityX: Float = 0f,
@@ -35,9 +35,14 @@ internal class JarPhysics(private val height: Float, private val radius: Float) 
     fun positions(): List<Position> = beads.map { Position(it.emotion, it.x, it.y) }
 
     fun updateRecords(records: List<EmotionRecord>) {
+        if (records.isEmpty()) {
+            beads.clear()
+            stop()
+            initialized = true
+            return
+        }
         if (!initialized) {
-            val startingBeads = decorativeEmotions.map { Bead(it, null, 0f, 0f) } +
-                records.map { Bead(it.emotion, it.id, 0f, 0f) }
+            val startingBeads = records.map { Bead(it.emotion, it.id, 0f, 0f) }
             var index = 0
             var row = 0
             while (index < startingBeads.size) {
@@ -58,8 +63,8 @@ internal class JarPhysics(private val height: Float, private val radius: Float) 
         }
 
         val visibleIds = records.mapTo(mutableSetOf()) { it.id }
-        val removed = beads.removeAll { it.recordId != null && it.recordId !in visibleIds }
-        val existingIds = beads.mapNotNullTo(mutableSetOf()) { it.recordId }
+        val removed = beads.removeAll { it.recordId !in visibleIds }
+        val existingIds = beads.mapTo(mutableSetOf()) { it.recordId }
         val newRecords = records.filter { it.id !in existingIds }
         newRecords.forEachIndexed { index, record ->
             val side = (record.id and 7L).toInt() - 3.5f
@@ -75,6 +80,7 @@ internal class JarPhysics(private val height: Float, private val radius: Float) 
     }
 
     fun shake() {
+        if (beads.isEmpty()) return
         shakeDirection = -shakeDirection
         beads.forEachIndexed { index, bead ->
             bead.velocityX = shakeDirection * (.55f + (index % 4) * .22f) * motionScale
@@ -189,10 +195,5 @@ internal class JarPhysics(private val height: Float, private val radius: Float) 
 
     private companion object {
         const val timeStep = 1f / 120f
-        val decorativeEmotions = listOf(
-            EmotionType.CALM, EmotionType.CALM, EmotionType.STRESSED, EmotionType.HAPPY,
-            EmotionType.CALM, EmotionType.STRESSED, EmotionType.HAPPY,
-            EmotionType.CALM, EmotionType.SAD
-        )
     }
 }
