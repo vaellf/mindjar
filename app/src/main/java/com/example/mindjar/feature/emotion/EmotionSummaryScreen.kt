@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,7 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val PageBackground = Color(0xFFF9F9FB)
+private val PageBackground = Color(0xFFF7F7F8)
 private val Ink = Color(0xFF293631)
 private val MutedInk = Color(0xFF78827E)
 private val JarGreen = Color(0xFF80A18C)
@@ -59,51 +60,53 @@ fun EmotionSummaryScreen(
     onShare: () -> Unit = {},
     onClose: () -> Unit = {}
 ) {
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(PageBackground)
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        val verticalScale = (maxHeight.value / 520f).coerceIn(1f, 1.5f)
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .height(48.dp * verticalScale),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "Tổng kết ngày 06/10",
                 color = Ink,
-                fontSize = 22.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             RoundAction(label = "Chia sẻ", symbol = "↗", onClick = onShare)
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(14.dp))
             RoundAction(label = "Đóng", symbol = "×", onClick = onClose)
         }
 
-        Spacer(Modifier.height(4.dp))
-        JarSummaryCard()
-        Spacer(Modifier.height(12.dp))
-        MoodInsightCard()
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(4.dp * verticalScale))
+        JarSummaryCard(verticalScale)
+        Spacer(Modifier.height(8.dp * verticalScale))
+        MoodInsightCard(verticalScale)
+        Spacer(Modifier.height(10.dp * verticalScale))
         Text(
             text = "Lời khuyên cho bạn",
             color = Ink,
-            fontSize = 16.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold
         )
+        Spacer(Modifier.height(8.dp * verticalScale))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, top = 8.dp, bottom = 12.dp)
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             RecommendationCard(
+                verticalScale = verticalScale,
                 width = 240,
                 accent = CalmTeal,
                 title = "Bài tập thở 4-7-8",
@@ -111,10 +114,11 @@ fun EmotionSummaryScreen(
                 action = "Tập ngay"
             )
             RecommendationCard(
+                verticalScale = verticalScale,
                 width = 240,
                 accent = Violet,
-                title = "Nhạc sóng não Alpha",
-                description = "Thư giãn · 10 phút",
+                title = "Nhạc sóng thư giãn",
+                description = "Âm thanh nhẹ nhàng",
                 action = "Phát nhạc"
             )
         }
@@ -126,7 +130,7 @@ private fun RoundAction(label: String, symbol: String, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(40.dp)
+            .size(34.dp)
             .shadow(5.dp, CircleShape)
             .background(Color.White, CircleShape)
     ) {
@@ -135,32 +139,32 @@ private fun RoundAction(label: String, symbol: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun JarSummaryCard() {
+private fun JarSummaryCard(verticalScale: Float) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp * verticalScale),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            JarIllustration(modifier = Modifier.size(width = 117.dp, height = 148.dp))
-            Spacer(Modifier.height(12.dp))
+            JarIllustration(modifier = Modifier.size(width = 126.dp * verticalScale, height = 136.dp * verticalScale), verticalScale = verticalScale)
+            Spacer(Modifier.height(4.dp * verticalScale))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(12.dp)
+                    .height(8.dp * verticalScale)
                     .clip(CircleShape)
             ) {
                 Box(Modifier.weight(0.5f).fillMaxSize().background(CalmTeal))
                 Box(Modifier.weight(0.3f).fillMaxSize().background(Coral))
                 Box(Modifier.weight(0.2f).fillMaxSize().background(SunYellow))
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(7.dp * verticalScale))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -175,7 +179,7 @@ private fun JarSummaryCard() {
 }
 
 @Composable
-private fun JarIllustration(modifier: Modifier = Modifier) {
+private fun JarIllustration(modifier: Modifier = Modifier, verticalScale: Float) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val canvasWidth = size.width
@@ -187,8 +191,8 @@ private fun JarIllustration(modifier: Modifier = Modifier) {
             val bodyTop = canvasHeight * .18f
             val jarShortening = 10.dp.toPx()
             val bodyBottom = canvasHeight * .94f - jarShortening
-            val topCorner = 22.dp.toPx()
-            val bottomCorner = 12.dp.toPx()
+            val topCorner = (22.dp * verticalScale).toPx()
+            val bottomCorner = (12.dp * verticalScale).toPx()
 
             // Soft contact shadow beneath the flat glass base.
             drawOval(
@@ -246,7 +250,7 @@ private fun JarIllustration(modifier: Modifier = Modifier) {
                 Triple(.58f, .874f, CalmTeal),
                 Triple(.74f, .874f, SunYellow)
             )
-            val radius = 9.dp.toPx()
+            val radius = (9.dp * verticalScale).toPx()
             marbles.forEach { (x, y, color) ->
                 val center = Offset(canvasWidth * x, canvasHeight * y - jarShortening)
                 drawCircle(
@@ -265,9 +269,9 @@ private fun JarIllustration(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 12.dp)
-                .width(68.dp)
-                .height(19.dp)
+                .padding(top = 12.dp * verticalScale)
+                .width(68.dp * verticalScale)
+                .height(19.dp * verticalScale)
                 .clip(RoundedCornerShape(4.dp))
                 .background(
                     Brush.verticalGradient(listOf(Color(0xFFF5FAF8), Color(0xFFE4EFEB)))
@@ -277,9 +281,9 @@ private fun JarIllustration(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 12.dp)
-                .width(72.dp)
-                .height(20.dp * (2f / 3f))
+                .padding(top = 12.dp * verticalScale)
+                .width(72.dp * verticalScale)
+                .height(20.dp * (2f / 3f) * verticalScale)
                 .shadow(2.dp, RoundedCornerShape(8.dp))
                 .clip(RoundedCornerShape(8.dp))
                 .background(JarGreen)
@@ -296,26 +300,28 @@ private fun LegendItem(color: Color, label: String) {
 }
 
 @Composable
-private fun MoodInsightCard() {
+private fun MoodInsightCard(verticalScale: Float) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(19.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Chỉ số trạng thái tâm lý", color = MutedInk, fontSize = 12.sp)
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp * verticalScale)) {
+            Text("Chỉ số trạng thái tâm lý", color = MutedInk, fontSize = 10.sp)
+            Spacer(Modifier.height(4.dp * verticalScale))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Cân bằng", color = JarGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Cân bằng", color = JarGreen, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Surface(color = Color(0xFFFFE9E3), shape = CircleShape) {
-                    Text("Căng thẳng nhẹ", color = Coral, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                    Text("Căng thẳng nhẹ", color = Coral, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
+            Spacer(Modifier.height(4.dp * verticalScale))
             Text(
                 text = "Hôm nay phần lớn thời gian bạn cảm thấy bình yên, xen lẫn vài khoảnh khắc căng thẳng, có thể liên quan đến công việc và học tập. Hãy dành vài phút thư giãn để giữ nhịp cân bằng này nhé.",
                 color = Ink,
-                fontSize = 13.sp,
-                lineHeight = 20.sp
+                fontSize = 10.sp,
+                lineHeight = 14.sp
             )
         }
     }
@@ -323,6 +329,7 @@ private fun MoodInsightCard() {
 
 @Composable
 private fun RecommendationCard(
+    verticalScale: Float,
     width: Int,
     accent: Color,
     title: String,
@@ -330,25 +337,26 @@ private fun RecommendationCard(
     action: String
 ) {
     Card(
-        modifier = Modifier.width(width.dp).height(146.dp),
-        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.width(width.dp).height(106.dp * verticalScale),
+        shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp * verticalScale)) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(24.dp * verticalScale)
                     .background(accent.copy(alpha = .3f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Box(Modifier.size(14.dp).background(accent, CircleShape))
+                Box(Modifier.size(9.dp * verticalScale).background(accent, CircleShape))
             }
-            Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(description, color = MutedInk, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(5.dp * verticalScale))
+            Text(title, color = Ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(description, color = MutedInk, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
             Surface(color = JarGreen, shape = CircleShape) {
-                Text(action, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                Text(action, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp))
             }
         }
     }

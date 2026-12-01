@@ -222,3 +222,11 @@ Dự án được triển khai theo các giai đoạn:
 **MindJar – Hũ Cảm Xúc**
 
 *Theo dõi cảm xúc, chăm sóc sức khỏe tinh thần mỗi ngày.*
+
+## Bổ sung giao diện MindJar – Trang 4 và Trang 5
+
+- Trang 4: `feature/profile/ProfileScreen.kt` – hồ sơ cá nhân, thống kê, cảm xúc 7 ngày, công tắc nhắc nhở/báo cáo và các mục cài đặt.
+- Trang 5: `feature/journal/JournalScreen.kt` – danh sách nhật ký cảm xúc, thẻ nội dung và bộ lọc theo cảm xúc.
+- Điều hướng giữa hai màn hình được nối trong `core/navigation/AppNavGraph.kt` và thanh điều hướng dưới màn hình bác sĩ.
+
+Mở dự án bằng Android Studio, chờ Gradle Sync hoàn tất rồi chạy cấu hình `app`.

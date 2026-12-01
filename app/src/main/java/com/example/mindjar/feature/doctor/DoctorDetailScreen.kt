@@ -1,5 +1,7 @@
 package com.example.mindjar.feature.doctor
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,9 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -51,7 +60,7 @@ private val DetailLine = Color(0xFFE7EBE9)
 fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
     var selectedTab by remember { mutableStateOf("Bằng cấp") }
     var consultationType by remember { mutableStateOf("Chat 1:1") }
-    var sendEmotionReport by remember { mutableStateOf(true) }
+    var sendEmotionReport by remember { mutableStateOf(false) }
     var showBookingDialog by remember { mutableStateOf(false) }
     var selectedSlot by remember { mutableStateOf("Hôm nay · 16:00") }
     var bookingConfirmed by remember { mutableStateOf(false) }
@@ -62,58 +71,99 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
             .background(DetailCanvas)
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 12.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(46.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(40.dp).clickable(onClick = onBack),
+                modifier = Modifier.size(28.dp).clickable(onClick = onBack),
                 shape = CircleShape,
                 color = Color.White
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("←", color = DetailInk, fontSize = 18.sp)
+                    Text("‹", color = DetailInk, fontSize = 23.sp, lineHeight = 23.sp)
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            Text("Hồ sơ & Đặt lịch", color = DetailInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            Text("Hồ sơ & Đặt lịch", color = DetailInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
 
-        Spacer(Modifier.height(10.dp))
         DetailPrimaryButton(
             text = if (bookingConfirmed) "Đã đặt lịch tư vấn" else "Chọn khung giờ & Đặt lịch",
             onClick = { showBookingDialog = true }
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(8.dp))
 
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(top = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             DoctorProfileCard(doctor)
-            DoctorCredentialsCard(
-                doctor = doctor,
-                selectedTab = selectedTab,
-                onTabSelected = { selectedTab = it }
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Hình thức tư vấn", color = DetailInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = Color.White,
+                shadowElevation = 1.dp
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    listOf("Chứng chỉ", "Bằng cấp", "Công tác").forEach { tab ->
+                        DetailTab(tab, selectedTab == tab, modifier = Modifier.weight(1f)) { selectedTab = tab }
+                    }
+                }
+            }
+            DoctorCredentialsCard(doctor, selectedTab)
+            Text("Hình thức tư vấn", color = DetailInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, DetailLine),
+                shadowElevation = 1.dp
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     ConsultationOption(
                         title = "Chat 1:1",
+                        icon = "chat",
                         selected = consultationType == "Chat 1:1",
                         modifier = Modifier.weight(1f)
                     ) { consultationType = "Chat 1:1" }
+                    Box(Modifier.width(1.dp).height(56.dp).background(DetailLine))
                     ConsultationOption(
                         title = "Khám tại phòng khám",
+                        icon = "clinic",
                         selected = consultationType == "Khám tại phòng khám",
                         modifier = Modifier.weight(1f)
                     ) { consultationType = "Khám tại phòng khám" }
                 }
             }
-            EmotionReportOption(checked = sendEmotionReport) { sendEmotionReport = !sendEmotionReport }
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { sendEmotionReport = !sendEmotionReport },
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = sendEmotionReport,
+                        onCheckedChange = { sendEmotionReport = it },
+                        colors = CheckboxDefaults.colors(checkedColor = DetailGreen)
+                    )
+                    Text(
+                        "Gửi báo cáo diễn biến Hũ cảm xúc 7 ngày qua cho Bác sĩ",
+                        color = DetailInk,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+                }
+            }
         }
     }
 
@@ -128,9 +178,9 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().clickable { selectedSlot = slot },
                             shape = RoundedCornerShape(10.dp),
                             color = if (selectedSlot == slot) Color(0xFFEAF2ED) else Color.White,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedSlot == slot) DetailGreen else DetailLine)
+                            border = BorderStroke(1.dp, if (selectedSlot == slot) DetailGreen else DetailLine)
                         ) {
-                            Text(slot, color = if (selectedSlot == slot) DetailGreen else DetailInk, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+                            Text(slot, color = if (selectedSlot == slot) DetailGreen else DetailInk, fontSize = 12.sp, modifier = Modifier.padding(11.dp))
                         }
                     }
                 }
@@ -152,13 +202,13 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
 @Composable
 private fun DetailPrimaryButton(text: String, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().height(51.dp).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().height(46.dp).clickable(onClick = onClick),
         shape = CircleShape,
         color = DetailGreen,
         shadowElevation = 1.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(text, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -166,77 +216,24 @@ private fun DetailPrimaryButton(text: String, onClick: () -> Unit) {
 @Composable
 private fun DoctorProfileCard(doctor: DoctorProfile) {
     Card(
-        modifier = Modifier.fillMaxWidth().height(100.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            DoctorAvatar(doctor, 72.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(doctor.name, color = DetailInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(doctor.specialty, color = DetailMuted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("★", color = Color(0xFFFFC447), fontSize = 13.sp)
-                    Spacer(Modifier.width(5.dp))
-                    Text(doctor.rating, color = DetailInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.width(4.dp))
-                    Text("(${doctor.reviews}) · ${doctor.price}", color = DetailMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DoctorCredentialsCard(doctor: DoctorProfile, selectedTab: String, onTabSelected: (String) -> Unit) {
-    val items = when (selectedTab) {
-        "Chứng chỉ" -> listOf(
-            "Chứng chỉ tham vấn và trị liệu tâm lý" to "Chứng nhận chuyên môn · 2018",
-            "Đào tạo chuyên sâu về sức khỏe tinh thần" to "Chương trình đào tạo · 2020"
-        )
-        "Công tác" -> listOf(
-            "Phòng khám Tâm lý An Yên" to "Chuyên viên tham vấn · 2020 – nay",
-            "Tư vấn trực tuyến MindJar" to "Bác sĩ cộng tác · 2022 – nay"
-        )
-        else -> listOf(
-            "Thạc sĩ Tâm lý học lâm sàng" to "ĐH KHXH&NV TP.HCM · 2016",
-            "Cử nhân Tâm lý học" to "ĐH Sư phạm TP.HCM · 2013"
-        )
-    }
-    Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFF4F6F5)).padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf("Bằng cấp", "Chứng chỉ", "Công tác").forEach { tab ->
-                    DetailTab(tab, selectedTab == tab, modifier = Modifier.weight(1f)) { onTabSelected(tab) }
+        Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            DoctorAvatar(doctor, 48.dp)
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(doctor.name, color = DetailInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(doctor.specialty, color = DetailMuted, fontSize = 10.sp, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("★", color = Color(0xFFFFC447), fontSize = 12.sp)
+                    Text("${doctor.rating} (${doctor.reviews})", color = DetailInk, fontSize = 10.sp)
+                    Text("•", color = DetailMuted, fontSize = 10.sp)
+                    Text(doctor.price, color = DetailGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            items.forEachIndexed { index, item ->
-                DegreeItem(item.first, item.second)
-                if (index != items.lastIndex) Spacer(Modifier.height(12.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun DegreeItem(title: String, subtitle: String) {
-    Row(modifier = Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(DetailGreen))
-        Spacer(Modifier.width(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, color = DetailInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = DetailMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -244,58 +241,123 @@ private fun DegreeItem(title: String, subtitle: String) {
 @Composable
 private fun DetailTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
-        modifier = modifier.height(32.dp).clickable(onClick = onClick),
+        modifier = modifier.height(34.dp).clickable(onClick = onClick),
         shape = CircleShape,
-        color = if (selected) DetailGreen else Color.Transparent
+        color = if (selected) DetailGreen else Color.White,
+        border = if (selected) null else BorderStroke(1.dp, DetailLine)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label, color = if (selected) Color.White else DetailMuted, fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            Text(label, color = if (selected) Color.White else DetailMuted, fontSize = 10.sp)
         }
     }
 }
 
 @Composable
-private fun ConsultationOption(title: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier.height(88.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) Color(0xFFEAF2ED) else Color.White,
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) DetailGreen else DetailLine)
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Surface(
-                modifier = Modifier.size(22.dp),
-                shape = CircleShape,
-                color = Color.White,
-                border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) DetailGreen else DetailMuted.copy(alpha = .65f))
-            ) {
-                if (selected) Box(contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(DetailGreen))
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(title, color = DetailInk, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
-        }
+private fun DoctorCredentialsCard(doctor: DoctorProfile, tab: String) {
+    val items = when (tab) {
+        "Chứng chỉ" -> listOf("Chứng chỉ tham vấn và trị liệu tâm lý", "Đào tạo chuyên sâu về sức khỏe tinh thần", "Tham gia các hội thảo chuyên môn")
+        "Bằng cấp" -> listOf("Thạc sĩ Tâm lý học lâm sàng", "Cử nhân Tâm lý học", "Đồng hành cùng hơn ${doctor.reviews} khách hàng")
+        "Công tác" -> listOf("Phòng khám Tâm lý An Yên", "Bệnh viện Tâm thần TP. Hồ Chí Minh", "Tư vấn trực tuyến MindJar")
+        else -> listOf("Thạc sĩ Tâm lý học lâm sàng", "Cử nhân Tâm lý học", "Đồng hành cùng hơn ${doctor.reviews} khách hàng")
     }
-}
-
-@Composable
-private fun EmotionReportOption(checked: Boolean, onToggle: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().height(64.dp).clickable(onClick = onToggle),
-        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items.forEach { item ->
+                Row(verticalAlignment = Alignment.Top) {
+                    Text("•", color = DetailGreen, fontSize = 15.sp, lineHeight = 15.sp)
+                    Spacer(Modifier.width(5.dp))
+                    Text(item, color = DetailInk, fontSize = 11.sp, lineHeight = 15.sp)
+                }
+            }
+            Text("Sở trường: ${doctor.experience}", color = DetailMuted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun ConsultationOption(
+    title: String,
+    icon: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier.height(94.dp).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            RadioDot(selected)
+            Spacer(Modifier.height(5.dp))
             Box(
-                modifier = Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)).background(if (checked) DetailGreen else Color.White),
+                Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF3F5F4)),
                 contentAlignment = Alignment.Center
             ) {
-                if (checked) Text("✓", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                ConsultationIcon(icon, DetailGreen, Modifier.size(16.dp))
             }
-            Spacer(Modifier.width(12.dp))
-            Text("Gửi báo cáo diễn biến Hũ cảm xúc 7 ngày qua cho Bác sĩ", color = DetailInk, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2)
+            Spacer(Modifier.height(4.dp))
+            Text(title, color = DetailInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun RadioDot(selected: Boolean) {
+    Surface(
+        modifier = Modifier.size(18.dp),
+        shape = CircleShape,
+        color = Color.White,
+        border = BorderStroke(1.dp, if (selected) DetailGreen else DetailMuted.copy(alpha = .55f))
+    ) {
+        if (selected) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(DetailGreen))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConsultationIcon(type: String, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = 1.3.dp.toPx()
+        if (type == "chat") {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(size.width * .12f, size.height * .12f),
+                size = Size(size.width * .76f, size.height * .62f),
+                cornerRadius = CornerRadius(3.dp.toPx()),
+                style = Stroke(stroke)
+            )
+            val tail = Path().apply {
+                moveTo(size.width * .3f, size.height * .72f)
+                lineTo(size.width * .22f, size.height * .9f)
+                lineTo(size.width * .5f, size.height * .74f)
+            }
+            drawPath(tail, color, style = Stroke(stroke))
+            for (dotX in listOf(.35f, .5f, .65f)) {
+                drawCircle(color, radius = stroke * 1.1f, center = Offset(size.width * dotX, size.height * .42f))
+            }
+        } else {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(size.width * .16f, size.height * .14f),
+                size = Size(size.width * .68f, size.height * .74f),
+                cornerRadius = CornerRadius(2.dp.toPx()),
+                style = Stroke(stroke)
+            )
+            drawLine(color, Offset(size.width * .5f, size.height * .28f), Offset(size.width * .5f, size.height * .56f), stroke)
+            drawLine(color, Offset(size.width * .36f, size.height * .42f), Offset(size.width * .64f, size.height * .42f), stroke)
+            drawLine(color, Offset(size.width * .35f, size.height * .7f), Offset(size.width * .65f, size.height * .7f), stroke)
         }
     }
 }
