@@ -1,7 +1,6 @@
-package com.example.mindjar.feature.doctor
+package com.example.mindjar.features.doctor.presentation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -9,16 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -34,16 +30,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -163,16 +157,20 @@ internal val sampleDoctors = listOf(
 @Composable
 fun DoctorListScreen(
     onDoctorSelected: (DoctorProfile) -> Unit,
-    onHome: () -> Unit = {},
-    onJournal: () -> Unit = {},
-    onProfile: () -> Unit = {}
+    onBookDoctor: (DoctorProfile) -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var specialtyFilter by remember { mutableStateOf("Tất cả") }
-    var availabilityFilter by remember { mutableStateOf("Tất cả") }
-    var priceOrder by remember { mutableStateOf("Mặc định") }
-    var ratingOrder by remember { mutableStateOf("Mặc định") }
-    var selectedTab by remember { mutableStateOf("Tư vấn bác sĩ") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var specialtyFilter by rememberSaveable { mutableStateOf("Tất cả") }
+    var availabilityFilter by rememberSaveable { mutableStateOf("Tất cả") }
+    var priceOrder by rememberSaveable { mutableStateOf("Mặc định") }
+    var ratingOrder by rememberSaveable { mutableStateOf("Mặc định") }
+    val resetFilters = {
+        searchQuery = ""
+        specialtyFilter = "Tất cả"
+        availabilityFilter = "Tất cả"
+        priceOrder = "Mặc định"
+        ratingOrder = "Mặc định"
+    }
 
     val normalizedQuery = searchQuery.normalizedForSearch()
     val visibleDoctors = sampleDoctors
@@ -200,8 +198,7 @@ fun DoctorListScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DoctorCanvas)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .windowInsetsPadding(WindowInsets.navigationBars)
+            .imePadding()
             .padding(horizontal = 12.dp)
     ) {
         Row(
@@ -245,10 +242,13 @@ fun DoctorListScreen(
             Surface(
                 shape = CircleShape,
                 color = DoctorGreen,
-                modifier = Modifier.size(34.dp).clickable { }
+                modifier = Modifier
+                    .size(34.dp)
+                    .semantics { contentDescription = "Xóa bộ lọc" }
+                    .clickable(onClick = resetFilters)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("Ⅱ", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("↺", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -312,7 +312,7 @@ fun DoctorListScreen(
                 DoctorListCard(
                     doctor = doctor,
                     onProfile = { onDoctorSelected(doctor) },
-                    onBook = { onDoctorSelected(doctor) }
+                    onBook = { onBookDoctor(doctor) }
                 )
             }
             if (visibleDoctors.isEmpty()) {
@@ -332,27 +332,13 @@ fun DoctorListScreen(
                             color = DoctorGreen,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable {
-                                searchQuery = ""
-                                specialtyFilter = "Tất cả"
-                                availabilityFilter = "Tất cả"
-                                priceOrder = "Mặc định"
-                                ratingOrder = "Mặc định"
-                            }
+                            modifier = Modifier.clickable(onClick = resetFilters)
                         )
                     }
                 }
             }
         }
 
-        DoctorBottomBar(selectedTab = selectedTab) { tab ->
-            selectedTab = tab
-            when (tab) {
-                "Trang chủ" -> onHome()
-                "Nhật ký" -> onJournal()
-                "Cá nhân" -> onProfile()
-            }
-        }
     }
 }
 
@@ -467,74 +453,6 @@ private fun SmallAction(label: String, filled: Boolean, modifier: Modifier = Mod
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(label, color = if (filled) Color.White else DoctorGreen, fontSize = 9.sp, fontWeight = FontWeight.Medium)
-        }
-    }
-}
-
-@Composable
-private fun DoctorBottomBar(selectedTab: String, onTabSelected: (String) -> Unit) {
-    val tabs = listOf("Trang chủ" to "home", "Nhật ký" to "journal", "Tư vấn bác sĩ" to "doctor", "Cá nhân" to "profile")
-    Row(
-        modifier = Modifier.fillMaxWidth().height(45.dp).background(Color.White).padding(horizontal = 5.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        tabs.forEach { (label, icon) ->
-            val selected = selectedTab == label
-            Column(
-                modifier = Modifier.weight(1f).clickable { onTabSelected(label) },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                DoctorTabIcon(icon, if (selected) DoctorGreen else DoctorMuted)
-                Spacer(Modifier.height(3.dp))
-                Text(label, color = if (selected) DoctorGreen else DoctorMuted, fontSize = 8.sp, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DoctorTabIcon(type: String, color: Color) {
-    Canvas(Modifier.size(width = 15.dp, height = 14.dp)) {
-        val stroke = 1.2.dp.toPx()
-        val width = size.width
-        val height = size.height
-        when (type) {
-            "home" -> {
-                val roof = Path().apply {
-                    moveTo(width * .12f, height * .48f)
-                    lineTo(width * .5f, height * .12f)
-                    lineTo(width * .88f, height * .48f)
-                }
-                drawPath(roof, color, style = Stroke(stroke))
-                drawLine(color, Offset(width * .25f, height * .43f), Offset(width * .25f, height * .88f), stroke)
-                drawLine(color, Offset(width * .75f, height * .43f), Offset(width * .75f, height * .88f), stroke)
-                drawLine(color, Offset(width * .25f, height * .88f), Offset(width * .75f, height * .88f), stroke)
-            }
-            "journal" -> {
-                drawRoundRect(color, Offset(width * .2f, height * .12f), Size(width * .65f, height * .76f), CornerRadius(2.dp.toPx()), style = Stroke(stroke))
-                drawLine(color, Offset(width * .38f, height * .38f), Offset(width * .72f, height * .38f), stroke)
-                drawLine(color, Offset(width * .38f, height * .58f), Offset(width * .72f, height * .58f), stroke)
-                drawLine(color, Offset(width * .38f, height * .78f), Offset(width * .66f, height * .78f), stroke)
-            }
-            "doctor" -> {
-                drawCircle(color, radius = width * .13f, center = Offset(width * .5f, height * .23f), style = Stroke(stroke))
-                val shoulders = Path().apply {
-                    moveTo(width * .2f, height * .87f)
-                    cubicTo(width * .2f, height * .55f, width * .8f, height * .55f, width * .8f, height * .87f)
-                }
-                drawPath(shoulders, color, style = Stroke(stroke))
-                drawLine(color, Offset(width * .5f, height * .48f), Offset(width * .5f, height * .78f), stroke)
-                drawLine(color, Offset(width * .38f, height * .63f), Offset(width * .62f, height * .63f), stroke)
-            }
-            else -> {
-                drawCircle(color, radius = width * .18f, center = Offset(width * .5f, height * .27f), style = Stroke(stroke))
-                val shoulders = Path().apply {
-                    moveTo(width * .15f, height * .9f)
-                    cubicTo(width * .15f, height * .5f, width * .85f, height * .5f, width * .85f, height * .9f)
-                }
-                drawPath(shoulders, color, style = Stroke(stroke))
-            }
         }
     }
 }

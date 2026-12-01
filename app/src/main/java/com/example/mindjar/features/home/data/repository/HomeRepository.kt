@@ -1,3 +1,4 @@
-package com.example.mindjar.features.home.domain.repository
+package com.example.mindjar.features.home.data.repository
 
-// TODO: Định nghĩa Repository Interface ở tầng Domain cho tính năng Home tại đây.
+// Reserved for a future repository implementation; Page 1 uses
+// EmotionLocalDataSource through HomeViewModel for now.

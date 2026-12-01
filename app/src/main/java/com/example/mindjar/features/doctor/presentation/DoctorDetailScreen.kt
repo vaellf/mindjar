@@ -1,4 +1,4 @@
-package com.example.mindjar.feature.doctor
+package com.example.mindjar.features.doctor.presentation
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -32,9 +32,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,10 +47,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.mindjar.core.data.SampleAppointment
+import java.util.Calendar
 
 private val DetailCanvas = Color(0xFFF4F6F5)
 private val DetailInk = Color(0xFF26332F)
@@ -56,14 +62,56 @@ private val DetailMuted = Color(0xFF7E8985)
 private val DetailGreen = Color(0xFF80A18C)
 private val DetailLine = Color(0xFFE7EBE9)
 
+private data class SampleSlot(val category: String, val hour: Int, val minute: Int) {
+    val label: String get() = "$category · " + hour.toString().padStart(2, '0') + ":" + minute.toString().padStart(2, '0')
+
+    fun scheduledAt(): Long = Calendar.getInstance().apply {
+        val now = timeInMillis
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        when (category) {
+            "Ngày mai" -> add(Calendar.DAY_OF_YEAR, 1)
+            "Cuối tuần" -> {
+                val days = (Calendar.SATURDAY - get(Calendar.DAY_OF_WEEK) + 7) % 7
+                add(Calendar.DAY_OF_YEAR, if (days == 0 && timeInMillis < now) 7 else days)
+            }
+        }
+    }.timeInMillis
+}
+
+private val sampleSlots = listOf(
+    SampleSlot("Hôm nay", 16, 0),
+    SampleSlot("Ngày mai", 9, 30),
+    SampleSlot("Ngày mai", 14, 0),
+    SampleSlot("Cuối tuần", 10, 0),
+    SampleSlot("Cuối tuần", 15, 0)
+)
+
 @Composable
-fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
-    var selectedTab by remember { mutableStateOf("Bằng cấp") }
-    var consultationType by remember { mutableStateOf("Chat 1:1") }
-    var sendEmotionReport by remember { mutableStateOf(false) }
-    var showBookingDialog by remember { mutableStateOf(false) }
-    var selectedSlot by remember { mutableStateOf("Hôm nay · 16:00") }
-    var bookingConfirmed by remember { mutableStateOf(false) }
+internal fun DoctorDetailScreen(
+    doctor: DoctorProfile,
+    openBookingOnEntry: Boolean,
+    onBookingOpened: () -> Unit,
+    appointment: SampleAppointment?,
+    hasReport: Boolean,
+    onBook: (SampleAppointment, Boolean) -> Unit,
+    onOpenChat: () -> Unit,
+    onBack: () -> Unit
+) {
+    val slots = remember(doctor) { sampleSlots.filter { it.category in doctor.availableTimes } }
+    var selectedTab by rememberSaveable { mutableStateOf("Bằng cấp") }
+    var consultationType by rememberSaveable { mutableStateOf("Chat 1:1") }
+    var sendEmotionReport by rememberSaveable { mutableStateOf(false) }
+    var showBookingDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedSlot by rememberSaveable { mutableStateOf(appointment?.slot ?: slots.firstOrNull()?.label) }
+    LaunchedEffect(openBookingOnEntry) {
+        if (openBookingOnEntry) {
+            showBookingDialog = true
+            onBookingOpened()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -78,7 +126,10 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(28.dp).clickable(onClick = onBack),
+                modifier = Modifier
+                    .size(28.dp)
+                    .semantics { contentDescription = "Quay lại" }
+                    .clickable(onClick = onBack),
                 shape = CircleShape,
                 color = Color.White
             ) {
@@ -91,10 +142,10 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
         }
 
         DetailPrimaryButton(
-            text = if (bookingConfirmed) "Đã đặt lịch tư vấn" else "Chọn khung giờ & Đặt lịch",
+            text = appointment?.let { "Đã chọn lịch mẫu · ${it.slot}" } ?: "Chọn khung giờ & Đặt lịch",
             onClick = { showBookingDialog = true }
         )
-        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onOpenChat, modifier = Modifier.align(Alignment.End)) { Text("Nhắn tin") }
 
         Column(
             modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
@@ -142,7 +193,7 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
                 }
             }
             Card(
-                modifier = Modifier.fillMaxWidth().clickable { sendEmotionReport = !sendEmotionReport },
+                modifier = Modifier.fillMaxWidth().clickable(enabled = hasReport) { sendEmotionReport = !sendEmotionReport },
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -152,12 +203,14 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(
-                        checked = sendEmotionReport,
+                        checked = hasReport && sendEmotionReport,
+                        enabled = hasReport,
                         onCheckedChange = { sendEmotionReport = it },
                         colors = CheckboxDefaults.colors(checkedColor = DetailGreen)
                     )
                     Text(
-                        "Gửi báo cáo diễn biến Hũ cảm xúc 7 ngày qua cho Bác sĩ",
+                        if (hasReport) "Đính kèm báo cáo 7 ngày vào cuộc trò chuyện mẫu"
+                        else "Bạn có thể đính kèm báo cáo khi đã ghi nhận cảm xúc trong 7 ngày qua.",
                         color = DetailInk,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
@@ -173,23 +226,38 @@ fun DoctorDetailScreen(doctor: DoctorProfile, onBack: () -> Unit) {
             title = { Text("Chọn khung giờ", color = DetailInk, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Hôm nay · 16:00", "Ngày mai · 09:30", "Ngày mai · 14:00").forEach { slot ->
+                    Text(
+                        if (slots.isEmpty()) "Chưa có khung giờ mẫu." else "Lịch hẹn mẫu để kiểm thử.",
+                        color = DetailMuted,
+                        fontSize = 12.sp
+                    )
+                    slots.forEach { slot ->
                         Surface(
-                            modifier = Modifier.fillMaxWidth().clickable { selectedSlot = slot },
+                            modifier = Modifier.fillMaxWidth().clickable { selectedSlot = slot.label },
                             shape = RoundedCornerShape(10.dp),
-                            color = if (selectedSlot == slot) Color(0xFFEAF2ED) else Color.White,
-                            border = BorderStroke(1.dp, if (selectedSlot == slot) DetailGreen else DetailLine)
+                            color = if (selectedSlot == slot.label) Color(0xFFEAF2ED) else Color.White,
+                            border = BorderStroke(1.dp, if (selectedSlot == slot.label) DetailGreen else DetailLine)
                         ) {
-                            Text(slot, color = if (selectedSlot == slot) DetailGreen else DetailInk, fontSize = 12.sp, modifier = Modifier.padding(11.dp))
+                            Text(slot.label, color = if (selectedSlot == slot.label) DetailGreen else DetailInk, fontSize = 12.sp, modifier = Modifier.padding(11.dp))
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    bookingConfirmed = true
-                    showBookingDialog = false
-                }) { Text("Xác nhận", color = DetailGreen) }
+                val slot = slots.find { it.label == selectedSlot }
+                TextButton(
+                    enabled = slot != null,
+                    onClick = {
+                        if (slot != null) {
+                            onBook(
+                                SampleAppointment(doctor.name, slot.label, consultationType, slot.scheduledAt()),
+                                hasReport && sendEmotionReport
+                            )
+                            sendEmotionReport = false
+                            showBookingDialog = false
+                        }
+                    }
+                ) { Text("Xác nhận") }
             },
             dismissButton = {
                 TextButton(onClick = { showBookingDialog = false }) { Text("Để sau", color = DetailMuted) }

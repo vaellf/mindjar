@@ -18,6 +18,14 @@
 
 ---
 
+### Kết nối Firebase
+
+- Trong Firebase Console, tạo dự án và thêm app Android với package `com.example.mindjar`. Tải `google-services.json` vào `app/`, bật **Authentication → Sign-in method → Email/Password**, rồi Sync và Run lại. Bản chưa cấu hình Firebase vẫn mở được ở chế độ khách.
+- Đăng nhập, đăng ký và đặt lại mật khẩu dùng Firebase Auth. Từng tài khoản và chế độ khách có nhật ký riêng trên thiết bị.
+- App đăng ký topic FCM khi người dùng đăng nhập, có VIP và bật loại thông báo tương ứng. Từ server tin cậy, gửi bằng Firebase Admin SDK hoặc FCM HTTP v1 theo mẫu `{"message":{"topic":"mindjar_vip_daily","data":{"kind":"daily_reminder"}}}`. Thông báo lịch hẹn dùng topic `mindjar_vip_bookings` và `kind` là `booking_alert`. Dùng payload chỉ có `data` để app kiểm tra VIP trước khi hiển thị.
+- Gói VIP hiện dùng dữ liệu demo trên thiết bị. Nhắc hằng ngày tại máy vẫn hoạt động khoảng 20:00 khi đã bật. Firebase Cloud Messaging bổ sung thông báo đẩy do server gửi.
+- Để kiểm thử email/mật khẩu cục bộ, chạy Firebase Auth Emulator cho dự án `demo-mindjar` trên cổng 9099. Chuyển tiếp cổng bằng `adb reverse tcp:9099 tcp:9099` và chạy `FirebaseAuthEmulatorTest` với đối số instrumentation `firebaseAuthEmulator=true`.
+
 ## 2. Kiến trúc dự án
 
 Dự án sử dụng mô hình **Feature-first kết hợp MVVM**.
@@ -222,11 +230,3 @@ Dự án được triển khai theo các giai đoạn:
 **MindJar – Hũ Cảm Xúc**
 
 *Theo dõi cảm xúc, chăm sóc sức khỏe tinh thần mỗi ngày.*
-
-## Bổ sung giao diện MindJar – Trang 4 và Trang 5
-
-- Trang 4: `feature/profile/ProfileScreen.kt` – hồ sơ cá nhân, thống kê, cảm xúc 7 ngày, công tắc nhắc nhở/báo cáo và các mục cài đặt.
-- Trang 5: `feature/journal/JournalScreen.kt` – danh sách nhật ký cảm xúc, thẻ nội dung và bộ lọc theo cảm xúc.
-- Điều hướng giữa hai màn hình được nối trong `core/navigation/AppNavGraph.kt` và thanh điều hướng dưới màn hình bác sĩ.
-
-Mở dự án bằng Android Studio, chờ Gradle Sync hoàn tất rồi chạy cấu hình `app`.
